@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<DefaultItemExcludes>$(DefaultItemExcludes);SkyWebFramework.Results.Tests\**</DefaultItemExcludes>
+
+		<!-- NuGet Package Metadata -->
+		<PackageId>SkyWebFramework.Results</PackageId>
+		<Version>1.0.2</Version>
+		<Authors>Surya Pratap Singh</Authors>
+		<Company>SkyWebFramework</Company>
+		<Product>EasyResult - Advanced Result Pattern</Product>
+		<Description>Advanced result pattern library for ASP.NET Core with 7 unique features: Warning System, Result Composition, Performance Tracking, Smart Retry with Compensation, Execution Pipeline, Business Rule Validation, and Contextual Metadata. Perfect for building robust APIs with comprehensive error handling and monitoring.</Description>
+		<PackageTags>result-pattern;asp-net-core;error-handling;validation;api-response;retry-logic;performance-monitoring;execution-pipeline;business-rules;warning-system;functional-programming;web-api;dotnet;csharp;skywebframework</PackageTags>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageProjectUrl>https://github.com/SkyDevLab/SkyWebFramework.Results</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/SkyDevLab/SkyWebFramework.Results.git</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>SkyWebFramework.png</PackageIcon>
+		<Copyright>Copyright © 2026 Surya Pratap Singh</Copyright>
+		<PackageReleaseNotes>
+			v1.0.2:
+			- Added open-source repository metadata, SourceLink support, and unit test suite (SkyWebFramework.Results.Tests)
+		</PackageReleaseNotes>
+
+		<!-- Build Configuration -->
+		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);1591</NoWarn>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Abstractions" Version="2.3.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.0" />
+		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
+	</ItemGroup>
+
+	<!-- Include files in NuGet package -->
+	<ItemGroup>
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="SkyWebFramework.png" Pack="true" PackagePath="\" Condition="Exists('SkyWebFramework.png')" />
+		<None Include="LICENSE.txt" Pack="true" PackagePath="\" Condition="Exists('LICENSE.txt')" />
+	</ItemGroup>
+
+</Project>
