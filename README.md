@@ -1,11 +1,12 @@
 ﻿# 🚀 EasyResult - Advanced Result Pattern for ASP.NET Core
 
-[![.NET](https://img.shields.io/badge/.NET-8.0+-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![NuGet](https://img.shields.io/nuget/v/SkyWebFramework.Results.svg?style=flat-square)](https://www.nuget.org/packages/SkyWebFramework.Results)
+[![Downloads](https://img.shields.io/nuget/dt/SkyWebFramework.Results.svg?style=flat-square)](https://www.nuget.org/packages/SkyWebFramework.Results)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-SkyWebFramework.Results-181717?style=flat-square&logo=github)](https://github.com/SkyDevLab/SkyWebFramework.Results)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/SkyDevLab/SkyWebFramework.Results/blob/main/LICENSE.txt)
-[![NuGet](https://img.shields.io/badge/NuGet-Coming%20Soon-orange?style=flat-square)](https://nuget.org/)
 
-**EasyResult** is a powerful, feature-rich result pattern implementation for ASP.NET Core that goes beyond traditional success/failure handling. It provides **7 unique features** not commonly found in other result management packages.
+**EasyResult** is a powerful, feature-rich result pattern implementation for ASP.NET Core and Minimal APIs that goes beyond traditional success/failure handling. It provides **7 unique features** not commonly found in other result management packages, plus ProblemDetails responses and customizable HTTP status code mapping.
 
 ## ✨ Why EasyResult?
 
@@ -17,16 +18,20 @@ Unlike other result pattern libraries, EasyResult offers:
 - 🔁 **Smart Retry with Compensation** - Automatic retry with rollback logic
 - 🔄 **Execution Pipeline** - Fluent conditional operation chaining
 - 📋 **Business Rule Validation** - Domain-specific validation framework
-- 🔍 **Contextual Metadata** - Automatic request context capture
+- 🔍 **Contextual Metadata** - Automatic request context capture with sensitive header redaction
+- 🌐 **MVC and Minimal API support** - `ToActionResult()`, `ToHttpResult()` and `ToProblemDetails()`
 
 ## 📦 Installation
 
 ```bash
-# Coming soon to NuGet
 dotnet add package SkyWebFramework.Results
 ```
 
-Or copy the `EasyResult.cs` file directly into your project under the `SkyWebFramework.Results` namespace.
+Or in the Visual Studio Package Manager Console:
+
+```powershell
+Install-Package SkyWebFramework.Results
+```
 
 ## 🎯 Quick Start
 
@@ -88,6 +93,8 @@ EasyResult.Fail("ERROR_CODE", "Error message");
 // Functional programming support
 result.Map(user => user.Name);
 result.Bind(user => GetUserDetails(user.Id));
+await result.MapAsync(user => LoadNameAsync(user.Id));
+await result.BindAsync(user => LoadDetailsAsync(user.Id));
 result.Match(
     onSuccess: user => Console.WriteLine(user.Name),
     onFailure: errors => Console.WriteLine("Failed")
@@ -336,12 +343,15 @@ var policy = new RetryPolicy(
 [HttpPut("{id}")]
 public async Task<IActionResult> UpdateEmployee(int id, UpdateRequest request)
 {
-    var result = await ResultPipeline<Employee>.Start(new Employee { Id = id })
+    var pipeline = ResultPipeline<Employee>.Start(new Employee { Id = id })
         .Then(emp => FetchEmployee(emp.Id))
         .Then(emp => ValidatePermissions(emp))
         .Then(emp => ApplyUpdates(emp, request))
-        .Tap(emp => _logger.LogInfo($"Updated employee {emp.Id}"))
-        .ThenAsync(emp => SaveEmployeeAsync(emp))
+        .Tap(emp => _logger.LogInfo($"Updated employee {emp.Id}"));
+
+    await pipeline.ThenAsync(emp => SaveEmployeeAsync(emp));
+
+    var result = pipeline
         .Then(emp => InvalidateCache(emp.Id))
         .OnError(errors => {
             _logger.LogError($"Update failed: {string.Join(", ", errors)}");
@@ -473,7 +483,7 @@ public IActionResult GetEmployeeWithContext(int id)
     "headers": {
       "User-Agent": "Mozilla/5.0...",
       "X-Tenant-Id": "tenant-123",
-      "Authorization": "Bearer ..."
+      "Authorization": "[REDACTED]"
     },
     "requestTime": "2025-11-01T10:30:00Z"
   },
@@ -527,18 +537,80 @@ EasyResult automatically maps error codes to appropriate HTTP status codes:
 
 | Error Code | HTTP Status | Status Code |
 |------------|-------------|-------------|
-| `NOT_FOUND` | Not Found | 404 |
 | `UNAUTHORIZED` | Unauthorized | 401 |
 | `FORBIDDEN` | Forbidden | 403 |
-| `VALIDATION_ERROR` | Unprocessable Entity | 422 |
+| `NOT_FOUND` | Not Found | 404 |
 | `CONFLICT` | Conflict | 409 |
-| Any other | Bad Request | 400 |
+| `VALIDATION_ERROR` | Unprocessable Entity | 422 |
+| `TOO_MANY_REQUESTS`, `RATE_LIMIT_EXCEEDED` | Too Many Requests | 429 |
+| `INTERNAL_ERROR`, `SERVER_ERROR`, `EXCEPTION` | Internal Server Error | 500 |
+| `SERVICE_UNAVAILABLE` | Service Unavailable | 503 |
+| `BAD_REQUEST` or any other code | Bad Request | 400 |
 | Success | OK | 200 |
 
-**Custom status codes:**
+When a failure has more than one error code, priority is: 401, 403, 404, 409, 422, 429, 503, 500, 400.
+
+**Custom success status code:**
 ```csharp
-// Use custom success status code
 return result.ToActionResult(successStatusCode: StatusCodes.Status201Created);
+return pagedResult.ToActionResult(StatusCodes.Status206PartialContent);
+```
+
+**Custom error code mapping:**
+```csharp
+// Map your own error codes to any status code
+ResultStatusCodes.Register("TEAPOT", 418);
+ResultStatusCodes.Register("PAYMENT_REQUIRED", 402);
+
+var result = EasyResult<Order>.Fail("PAYMENT_REQUIRED", "Card declined");
+return result.ToActionResult(); // 402
+
+ResultStatusCodes.Unregister("TEAPOT"); // Remove one custom mapping
+ResultStatusCodes.ResetToDefaults();    // Remove all custom mappings
+```
+
+## 🌐 Minimal API Support (.NET 8+)
+
+Use `ToHttpResult()` with `Results<Ok<T>, BadRequest<...>>` endpoints or any Minimal API handler:
+
+```csharp
+app.MapGet("/orders/{id}", async (int id, IOrderService service) =>
+{
+    var result = await service.GetOrderAsync(id);
+    return result.ToHttpResult();
+});
+
+app.MapPost("/orders", async (CreateOrderRequest request, IOrderService service) =>
+{
+    var result = await service.CreateOrderAsync(request);
+    return result.ToHttpResult(StatusCodes.Status201Created);
+});
+```
+
+## 🧾 ProblemDetails Responses (RFC 7807)
+
+Return standard ProblemDetails payloads on failure:
+
+```csharp
+// MVC controllers
+return result.ToProblemDetails();
+
+// Minimal APIs
+return result.ToProblemHttpResult();
+```
+
+Failure response:
+```json
+{
+  "type": "about:blank",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "Bad input",
+  "errors": [
+    { "code": "VALIDATION_ERROR", "message": "Bad input", "field": "Name", "metadata": null }
+  ],
+  "traceId": "0HN1234567890"
+}
 ```
 
 ## 🎯 Best Practices
@@ -579,18 +651,21 @@ var error = new ErrorDetail(
 var result = await PerformanceTracker.TrackAsync(async () =>
 {
     var warnings = new List<Warning>();
-    
-    var pipeline = await ResultPipeline<Order>.Start(order)
+
+    var pipeline = ResultPipeline<Order>.Start(order)
         .Then(o => ValidateOrder(o))
-        .ThenAsync(o => ProcessPayment(o))
-        .Then(o => CreateInvoice(o))
+        .Then(o => CreateInvoice(o));
+
+    await pipeline.ThenAsync(o => ProcessPayment(o));
+
+    var pipelineResult = pipeline
         .Tap(o => warnings.AddRange(CheckInventory(o)))
         .Build();
-    
+
     return warnings.Any()
-        ? EasyResultWithWarnings<Order>.OkWithWarnings(pipeline.Data!, warnings)
-        : EasyResultWithWarnings<Order>.Ok(pipeline.Data!);
-        
+        ? EasyResultWithWarnings<Order>.OkWithWarnings(pipelineResult.Data!, warnings)
+        : EasyResultWithWarnings<Order>.Ok(pipelineResult.Data!);
+
 }, "ProcessOrder");
 ```
 
@@ -634,8 +709,10 @@ public class EmployeeController : ControllerBase
             return validationResult.ToActionResult();
         
         // Create with pipeline
-        var result = await ResultPipeline<Employee>.Start(MapToEmployee(request))
-            .ThenAsync(emp => SaveEmployeeAsync(emp))
+        var pipeline = ResultPipeline<Employee>.Start(MapToEmployee(request));
+        await pipeline.ThenAsync(emp => SaveEmployeeAsync(emp));
+
+        var result = await pipeline
             .Tap(emp => _logger.LogInformation($"Created employee {emp.Id}"))
             .ThenAsync(emp => SendWelcomeEmailAsync(emp))
             .OnError(errors => {
@@ -674,7 +751,7 @@ Built with ❤️ for the ASP.NET Core community.
 ## 📞 Support
 
 - 📧 Email: Surya29012001@gmail.com
-- +91 9519723413
+- 🐙 GitHub: [SkyDevLab/SkyWebFramework.Results](https://github.com/SkyDevLab/SkyWebFramework.Results)
 
 ---
 

@@ -8,11 +8,11 @@ Thank you for your interest in contributing to **SkyWebFramework.Results**!
 2. Ensure you have the .NET 8.0 / 9.0 SDK installed.
 3. Build and run all tests locally before opening a pull request:
 
-`ash
+```bash
 dotnet restore
 dotnet build -c Release --no-restore
 dotnet test -c Release --no-build
-`
+```
 
 ## Pull Request Guidelines
 

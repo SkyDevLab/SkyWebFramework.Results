@@ -1,20 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net8.0</TargetFramework>
+		<TargetFrameworks>net8.0;net9.0</TargetFrameworks>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<DefaultItemExcludes>$(DefaultItemExcludes);SkyWebFramework.Results.Tests\**</DefaultItemExcludes>
 
 		<!-- NuGet Package Metadata -->
 		<PackageId>SkyWebFramework.Results</PackageId>
-		<Version>1.0.4</Version>
+		<Title>SkyWebFramework.Results - Advanced Result Pattern for ASP.NET Core</Title>
+		<Version>1.1.0</Version>
 		<Deterministic>true</Deterministic>
 		<Authors>Surya Pratap Singh</Authors>
 		<Company>SkyWebFramework</Company>
 		<Product>EasyResult - Advanced Result Pattern</Product>
-		<Description>Advanced result pattern library for ASP.NET Core with 7 unique features: Warning System, Result Composition, Performance Tracking, Smart Retry with Compensation, Execution Pipeline, Business Rule Validation, and Contextual Metadata. Perfect for building robust APIs with comprehensive error handling and monitoring.</Description>
-		<PackageTags>result-pattern;asp-net-core;error-handling;validation;api-response;retry-logic;performance-monitoring;execution-pipeline;business-rules;warning-system;functional-programming;web-api;dotnet;csharp;skywebframework</PackageTags>
+		<Description>Advanced result pattern library for ASP.NET Core with 7 unique features: Warning System, Result Composition, Performance Tracking, Smart Retry with Compensation, Execution Pipeline, Business Rule Validation, and Contextual Metadata. Includes Minimal API support, ProblemDetails responses and customizable HTTP status code mapping.</Description>
+		<PackageTags>result-pattern;asp-net-core;error-handling;validation;api-response;retry-logic;performance-monitoring;execution-pipeline;business-rules;warning-system;functional-programming;web-api;minimal-api;problem-details;dotnet;csharp;skywebframework</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://github.com/SkyDevLab/SkyWebFramework.Results</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/SkyDevLab/SkyWebFramework.Results.git</RepositoryUrl>
@@ -23,8 +24,34 @@
 		<PackageIcon>SkyWebFramework.png</PackageIcon>
 		<Copyright>Copyright © 2026 Surya Pratap Singh</Copyright>
 		<PackageReleaseNotes>
+			v1.1.0:
+			- Added Minimal API support: ToHttpResult() and ToProblemHttpResult()
+			- Added RFC 7807 ProblemDetails responses: ToProblemDetails()
+			- Added custom HTTP status code mapping with ResultStatusCodes.Register()
+			- Added MapAsync and BindAsync to EasyResult&lt;T&gt;
+			- Added CancellationToken support to RetryExecutor and PerformanceTracker
+			- Added RetryPolicy.ShouldRetryResult, MaxDelay and jitter
+			- Fixed Map, Bind and Match treating success with null data as failure
+			- Fixed exception ToError() leaking stack traces by default (now opt-in)
+			- Fixed FromHttpContext leaking sensitive headers (Authorization, Cookie, API keys)
+			- Fixed PageInfo.Create division by zero when page size is 0 or negative
+			- Fixed WarningSeverity serializing as a number instead of a string
+			- Fixed Transform dropping TraceId and Message in the pipeline
+			- Added IsSuccess/IsFailure and factory methods to paged, warning and metrics results
+			- Added WithTraceId overloads for paged, warning, metrics and context results
+			- Target both .NET 8.0 and .NET 9.0 using the ASP.NET Core shared framework
+
+			v1.0.4:
+			- Added CHANGELOG.md, CONTRIBUTING.md, and SECURITY.md open-source documentation
+
+			v1.0.3:
+			- Fixed compiler warnings and enabled deterministic builds
+
 			v1.0.2:
-			- Added open-source repository metadata, SourceLink support, and unit test suite (SkyWebFramework.Results.Tests)
+			- Added repository metadata, CI/CD pipelines, and unit tests
+
+			v1.0.1:
+			- Initial public NuGet release
 		</PackageReleaseNotes>
 
 		<!-- Build Configuration -->
@@ -38,9 +65,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.Abstractions" Version="2.3.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.0" />
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<!-- Development Dependencies (not included in package) -->
+	<ItemGroup>
 		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
 	</ItemGroup>
 
